@@ -1,6 +1,6 @@
 <!DOCTYPE html><html lang="pl"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Dostawa materiału</title>
+<title>Materiały na budowę</title>
 <meta name="theme-color" content="#1e7d32">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="ikona-192.png">
@@ -29,6 +29,13 @@ label.l{display:block;font-size:20px;margin:6px 0}
 img.p{max-width:100%;border-radius:10px;margin:0 0 12px}
 .ok{font-size:30px;font-weight:bold;color:#1e7d32;margin:20px 0}
 .ok.tel{font-size:24px;color:#8a5a00}
+.k.zam{border-color:#1565c0}.k.zam.go{background:#1565c0}
+.poz{background:#fff;border-radius:12px;padding:10px 12px;margin:0 0 10px;font-size:19px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.poz button{font-size:18px;padding:8px 12px;border:2px solid #c62828;color:#c62828;border-radius:10px;background:#fff}
+.zl{background:#fff;border-radius:12px;padding:10px 12px;margin:0 0 10px;font-size:17px;line-height:1.45}
+.zl b{font-size:19px}.st{display:inline-block;padding:2px 8px;border-radius:8px;background:#eee;font-size:15px}
+.st.Nowe{background:#fff2a8}.st.Zam{background:#bbdefb}.st.Dos{background:#c8e6c9}.st.Anu,.st.bud{background:#f4c7c3}
+input[type=date].t{font-size:24px}
 #kol{position:fixed;left:0;right:0;bottom:78px;padding:0 16px}
 #kol .pas{background:#fff8e1;border:2px solid #f9a825;border-radius:12px;padding:10px 12px;font-size:17px;display:flex;align-items:center;justify-content:space-between;gap:8px}
 #kol .pas.zle{background:#fde7e7;border-color:#c62828}
@@ -60,7 +67,7 @@ function laduj(){if(!B){pokazBlad("Brak kodu budowy w adresie. Zeskanuj kartkę 
 function noweId(){return Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,8);}
 function wyslijJedno(d){var ac=window.AbortController?new AbortController():null;var t=setTimeout(function(){if(ac)ac.abort();},45000);
  return fetch(API,{method:"POST",body:JSON.stringify(d),signal:ac?ac.signal:undefined}).then(function(r){return r.json();})
- .then(function(o){clearTimeout(t);if(o.blad){var e=new Error(o.blad);e.serwer=true;throw e;}return o.godz;},function(e){clearTimeout(t);throw e;});}
+ .then(function(o){clearTimeout(t);if(o.blad){var e=new Error(o.blad);e.serwer=true;throw e;}return o;},function(e){clearTimeout(t);throw e;});}
 function kol(){try{return JSON.parse(localStorage.getItem("dst_kolejka")||"[]");}catch(e){return [];}}
 function zapKol(k){try{localStorage.setItem("dst_kolejka",JSON.stringify(k));return true;}catch(e){return false;}}
 function doKolejki(d){var k=kol();k.push(d);if(zapKol(k)){pokazStan();return "ok";}
@@ -70,7 +77,7 @@ function usunZKol(id){zapKol(kol().filter(function(x){return x.idz!==id;}));}
 var wysylam=false;
 function wyslijKolejke(){if(wysylam)return;var k=kol();if(!k.length){pokazStan();return;}wysylam=true;pokazStan();var d=k[0];
  wyslijJedno(d).then(function(){usunZKol(d.idz);},function(e){if(e&&e.serwer){var o=[];try{o=JSON.parse(pam("dst_odrzucone")||"[]");}catch(x){}
-   o.push({m:d.material,i:d.ilosc,b:e.message});pam("dst_odrzucone",JSON.stringify(o.slice(-10)));usunZKol(d.idz);}else{throw e;}})
+   o.push(d.typ==="zamowienie"?{m:"Zamówienie: "+d.pozycje.map(function(p){return p.material;}).join(", "),i:d.termin,b:e.message}:{m:d.material,i:d.ilosc,b:e.message});pam("dst_odrzucone",JSON.stringify(o.slice(-10)));usunZKol(d.idz);}else{throw e;}})
  .then(function(){wysylam=false;wyslijKolejke();},function(){wysylam=false;pokazStan();});}
 function pokazStan(){var k=kol(),o=[];try{o=JSON.parse(pam("dst_odrzucone")||"[]");}catch(e){}var h="";
  if(k.length)h+="<div class=\"pas\"><span>📤 Czeka na wysłanie: <b>"+k.length+"</b>"+(wysylam?" – wysyłam…":" (brak zasięgu)")+"</span>"+(wysylam?"":"<button onclick=\"wyslijKolejke()\">Wyślij teraz</button>")+"</div>";
@@ -79,7 +86,7 @@ function pokazStan(){var k=kol(),o=[];try{o=JSON.parse(pam("dst_odrzucone")||"[]
 window.addEventListener("online",wyslijKolejke);setInterval(function(){if(kol().length)wyslijKolejke();},60000);
 if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(function(){});}
 laduj();
-function start(d){if(d.blad){pokazBlad(d.blad);return;}D=d;el("bud").innerHTML=esc(d.budowa)+"<small>DOSTAWA MATERIAŁU · budowa ustawiona w kodzie</small>";z={};hist=[];idz("rola");}
+function start(d){if(d.blad){pokazBlad(d.blad);return;}D=d;el("bud").innerHTML=esc(d.budowa)+"<small>MATERIAŁY · budowa ustawiona w kodzie</small>";z={};hist=[];idz("rola");}
 function idz(k){hist.push(k);rysuj();window.scrollTo(0,0);}
 function wstecz(){if(hist.length>1){hist.pop();rysuj();window.scrollTo(0,0);}}
 function mat(){if(z.inny)return null;for(var i=0;i<D.materialy.length;i++){if(D.materialy[i].nazwa===z.material)return D.materialy[i];}return null;}
@@ -112,10 +119,74 @@ function rysuj(){var k=hist[hist.length-1];el("krok").textContent="Krok "+hist.l
    h=prz+"<div class=\"pod\"><b>Zgłasza:</b> "+esc(z.kto)+" ("+esc(z.rola)+")<br><b>Materiał:</b> "+esc(z.material)+(z.inny?" <i>(spoza listy)</i>":"")+"<br><b>Ilość:</b> "+esc(String(z.ilosc).replace(".",","))+" "+esc(jm)+"<br><b>Dostawca:</b> "+(z.dostawca?esc(z.dostawca):"<i>nie podano – uzupełni biuro</i>")+
    (z.palP!==undefined&&z.palP!==""?"<br><b>Palety:</b> przywiózł "+esc(z.palP)+", zabrał "+esc(z.palO||"0"):"")+"<br><b>Nr WZ:</b> "+(z.nrwz?esc(z.nrwz):"nie podano")+"<br><b>Zdjęcie WZ:</b> "+(z.foto?"tak":"nie")+"</div>"+
    "<input class=\"t\" id=\"uw\" style=\"font-size:20px\" placeholder=\"Uwagi (opcjonalnie)\" value=\""+esc(z.uwagi||"")+"\"><button class=\"k go\" id=\"wyslij\" onclick=\"wyslij()\">WYŚLIJ ✓</button>";}
+ if(k==="co"){el("pyt").textContent="Co robisz?";var nz=(D.zamowienia||[]).filter(function(x){return /^(Nowe|Zam|Ponad|Spoza)/.test(x.st);}).length;
+   h="<button class=\"k\" onclick=\"idz('grupa')\">📦 Przyjmuję dostawę<small>przyjechał materiał – zdjęcie WZ</small></button>"+
+   "<button class=\"k zam\" onclick=\"wZam()\">📝 Zamawiam materiał<small>z budżetu budowy – biuro dowiezie"+(z.koszyk&&z.koszyk.length?" · w zamówieniu: "+z.koszyk.length+" poz.":"")+"</small></button>"+
+   "<button class=\"k drugi\" onclick=\"idz('lista')\">📋 Zamówienia tej budowy"+(nz?" ("+nz+" w toku)":"")+"</button>";}
+ if(k==="lista"){el("pyt").textContent="Zamówienia budowy";var zl=D.zamowienia||[];
+   h=zl.length?zl.map(function(x){var c=/^Nowe/.test(x.st)?"Nowe":/^Zam/.test(x.st)?"Zam":/^Dos/.test(x.st)?"Dos":/^Anu/.test(x.st)?"Anu":"bud";
+     return "<div class=\"zl\"><b>"+esc(x.mat)+"</b> – "+liczba(x.il)+" "+esc(x.jm)+"<br>"+esc(x.nr)+" · na "+esc(x.kiedy)+", "+esc(x.pora.split(" (")[0].toLowerCase())+" · "+esc(x.kto)+"<br><span class=\"st "+c+"\">"+esc(x.st)+"</span></div>";}).join("")
+     :"<div class=\"info\">Brak zamówień.</div>";
+   h+="<div class=\"info\" style=\"font-size:15px\">Stan z chwili otwarcia strony. Wysłane bez zasięgu pojawią się po wysłaniu.</div>";}
+ if(k==="zgrupa"){el("pyt").textContent="Co zamawiasz?";L.grupa=grupy();h=kafle(L.grupa,"wZGrupa")+"<button class=\"k drugi\" onclick=\"idz('zinny')\">Materiał spoza budżetu – wpisz</button>";}
+ if(k==="zmaterial"){el("pyt").textContent=z.grupa;var ms=D.materialy.filter(function(m){return m.grupa===z.grupa;});L.material=ms;
+   h=kafle(ms.map(function(m){return m.nazwa;}),"wZMat",ms.map(function(m){var r=doZam(m);return "Budżet "+liczba(m.plan)+" "+m.jm+" · "+(r>0?"do zamówienia "+liczba(r)+" "+m.jm:"budżet wyczerpany");}));}
+ if(k==="zinny"){el("pyt").textContent="Jaki materiał?";h="<div class=\"uwaga\">Materiału nie ma w budżecie budowy – zamówienie zatwierdzi biuro.</div>"+wpis("zmat","Nazwa materiału","zZInny()");}
+ if(k==="zjm"){el("pyt").textContent="Jednostka";L.jm=D.jm;h=kafle(D.jm,"wZJm");}
+ if(k==="zilosc"){var m=zmat();var jm=m?m.jm:z.zjm;el("pyt").textContent="Ile zamówić? ("+jm+")";h="";
+   if(m){var r=doZam(m);h+="<div class=\"info\">"+esc(m.nazwa)+"<br>Budżet "+liczba(m.plan)+" · zamówiono "+liczba(m.zam||0)+" · dostarczono "+liczba(m.jest)+" "+esc(jm)+"<br><b>Do zamówienia: "+liczba(Math.max(r,0))+" "+esc(jm)+"</b></div>";
+     if(m.naPal)h+="<div class=\"info\">1 paleta ≈ "+liczba(m.naPal)+" "+esc(jm)+"</div>";
+     if(r>0)h+="<button class=\"k mini\" onclick=\"el('inp').value='"+String(Math.round(r*100)/100).replace(".",",")+"'\">Cała reszta: "+liczba(r)+"</button>";}
+   h+=wpis("zil","np. 120","zZIlosc()","num");}
+ if(k==="koszyk"){el("pyt").textContent="Twoje zamówienie";h=z.koszyk.map(function(p,i){return "<div class=\"poz\"><span><b>"+esc(p.material)+"</b><br>"+String(p.ilosc).replace(".",",")+" "+esc(p.jm)+(p.inny?" · spoza budżetu":"")+(p.ponad?" · <span style=\"color:#c62828\">ponad budżet</span>":"")+"</span><button onclick=\"usunPoz("+i+")\">✕</button></div>";}).join("");
+   h+=z.koszyk.length?"<button class=\"k zam go\" onclick=\"idz('termin')\">Dalej – na kiedy? →</button><button class=\"k\" onclick=\"idz('zgrupa')\">+ Dodaj kolejny materiał</button>":"<div class=\"info\">Zamówienie jest puste.</div><button class=\"k\" onclick=\"idz('zgrupa')\">+ Dodaj materiał</button>";}
+ if(k==="termin"){el("pyt").textContent="Na kiedy?";L.dni=dni();h=kafle(L.dni.map(function(x){return x.t;}),"wDzien",L.dni.map(function(x){return x.p;}))+
+   "<label class=\"l\">Inna data:</label><input class=\"t\" type=\"date\" id=\"data\" min=\""+L.dni[0].d+"\"><button class=\"k go zam\" onclick=\"zData()\">Dalej →</button>";}
+ if(k==="pora"){el("pyt").textContent="O której?";L.pora=D.pory||["Rano (do 9:00)","Przed południem (9–12)","Po południu (12–16)","Obojętnie"];h=kafle(L.pora,"wPora");}
+ if(k==="zpod"){el("pyt").textContent="Sprawdź i wyślij";var pon=z.koszyk.some(function(p){return p.ponad||p.inny;});
+   h=(pon?"<div class=\"uwaga\">Część pozycji jest ponad budżet albo spoza budżetu – biuro musi je zatwierdzić.</div>":"")+"<div class=\"pod\"><b>Zamawia:</b> "+esc(z.kto)+"<br><b>Na kiedy:</b> "+esc(dzienTxt(z.termin))+", "+esc(z.pora)+"<br>"+
+   z.koszyk.map(function(p){return "• "+esc(p.material)+" – <b>"+String(p.ilosc).replace(".",",")+" "+esc(p.jm)+"</b>";}).join("<br>")+"</div>"+
+   "<input class=\"t\" id=\"uw\" style=\"font-size:20px\" placeholder=\"Uwagi (np. rozładunek HDS, wjazd od…)\" value=\""+esc(z.zuw||"")+"\"><button class=\"k go zam\" id=\"wyslij\" onclick=\"wyslijZam()\">WYŚLIJ ZAMÓWIENIE ✓</button>";}
  el("tresc").innerHTML=h;var i=el("inp");if(i)i.focus();}
+// --- zamówienia kierownika
+function wZam(){if(!z.koszyk)z.koszyk=[];idz(z.koszyk.length?"koszyk":"zgrupa");}
+function zmat(){if(z.zinny)return null;for(var i=0;i<D.materialy.length;i++){if(D.materialy[i].nazwa===z.zmaterial)return D.materialy[i];}return null;}
+function wKoszyku(n){var s=0;(z.koszyk||[]).forEach(function(p){if(!p.inny&&p.material===n)s+=p.ilosc;});return s;}
+function doZam(m){return Math.round((m.plan-(m.zam||0)-wKoszyku(m.nazwa))*100)/100;}
+function wZGrupa(i){z.grupa=L.grupa[i];idz("zmaterial");}
+function wZMat(i){var m=L.material[i];z.zmaterial=m.nazwa;z.zinny=false;z.zil="";idz("zilosc");}
+function zZInny(){var v=el("inp").value.trim();if(v.length<3){el("inp").style.borderColor="#c62828";return;}z.zmaterial=v;z.zmat=v;z.zinny=true;z.zil="";idz("zjm");}
+function wZJm(i){z.zjm=L.jm[i];idz("zilosc");}
+function zZIlosc(){var v=el("inp").value.trim().replace(",",".");var n=Number(v);if(!(n>0&&n<100000)){el("inp").style.borderColor="#c62828";return;}
+ var m=zmat();var ponad=m?n>doZam(m)+1e-9:false;
+ z.koszyk.push({material:z.zmaterial,inny:!!z.zinny,jm:m?m.jm:z.zjm,ilosc:n,ponad:ponad});z.zmat="";
+ hist=["rola","kto","co"];idz("koszyk");}
+function usunPoz(i){z.koszyk.splice(i,1);rysuj();}
+function dwa(n){return (n<10?"0":"")+n;}
+function iso(d){return d.getFullYear()+"-"+dwa(d.getMonth()+1)+"-"+dwa(d.getDate());}
+var DNI=["niedziela","poniedziałek","wtorek","środa","czwartek","piątek","sobota"];
+function dzienTxt(s){var p=s.split("-");var d=new Date(+p[0],+p[1]-1,+p[2]);return DNI[d.getDay()]+" "+dwa(d.getDate())+"."+dwa(d.getMonth()+1);}
+function dni(){var o=[],d=new Date();d.setHours(12,0,0,0);for(var i=0;o.length<6&&i<14;i++){var x=new Date(d.getTime()+i*864e5);if(x.getDay()===0)continue;
+ o.push({d:iso(x),t:i===0?"Dziś (pilne)":i===1?"Jutro":i===2?"Pojutrze":DNI[x.getDay()].charAt(0).toUpperCase()+DNI[x.getDay()].slice(1),p:dzienTxt(iso(x))});}return o;}
+function wDzien(i){z.termin=L.dni[i].d;idz("pora");}
+function zData(){var v=el("data").value;if(!/^\d{4}-\d{2}-\d{2}$/.test(v)||v<L.dni[0].d){el("data").style.borderColor="#c62828";return;}z.termin=v;idz("pora");}
+function wPora(i){z.pora=L.pora[i];idz("zpod");}
+function wyslijZam(){var b=el("wyslij");z.zuw=el("uw").value.trim();b.disabled=true;b.textContent="Wysyłanie…";
+ var d={typ:"zamowienie",kod:B,rola:z.rola,kto:z.kto,termin:z.termin,pora:z.pora,uwagi:z.zuw,
+  pozycje:z.koszyk.map(function(p){return {material:p.material,inny:p.inny,jm:p.jm,ilosc:p.ilosc};}),idz:noweId(),czas:Date.now()};
+ function gotowe(t,tel){(D.zamowienia=D.zamowienia||[]);if(!tel)d.pozycje.slice().reverse().forEach(function(p){D.zamowienia.unshift({nr:t.nr,mat:p.material,il:p.ilosc,jm:p.jm,kiedy:dzienTxt(d.termin).split(" ")[1],pora:d.pora,st:"Nowe",kto:d.kto});});
+  if(!tel)D.materialy.forEach(function(m){m.zam=(m.zam||0)+d.pozycje.filter(function(p){return !p.inny&&p.material===m.nazwa;}).reduce(function(a,p){return a+p.ilosc;},0);});
+  z.koszyk=[];z.zuw="";el("krok").textContent="";el("pyt").textContent="";el("wstecz").style.display="none";
+  el("tresc").innerHTML="<div class=\"ok"+(tel?" tel":"")+"\">"+(tel?t.txt:"✓ Zamówienie "+esc(t.nr)+" wysłane do biura, godz. "+esc(t.godz))+"</div><button class=\"k go zam\" onclick=\"poZam()\">Gotowe</button>";pokazStan();}
+ function zle(m){b.disabled=false;b.textContent="WYŚLIJ ZAMÓWIENIE ✓";el("tresc").insertAdjacentHTML("afterbegin","<div class=\"blad\">"+esc(m)+"</div>");}
+ function wKol(){var r=doKolejki(d);if(r)gotowe({txt:"✓ Zamówienie zapisane w telefonie – wyślę, gdy będzie zasięg"},true);else zle("Nie udało się wysłać ani zapisać w telefonie. Spróbuj ponownie.");}
+ if(navigator.onLine===false){wKol();return;}
+ wyslijJedno(d).then(function(o){gotowe(o);wyslijKolejke();},function(e){if(e&&e.serwer){zle(e.message);return;}wKol();});}
+function poZam(){hist=["rola","kto"];idz("co");}
 function wRola(i){z.rola=L.rola[i];idz(D.osoby[z.rola]&&D.osoby[z.rola].length?"kto":"ktoWpisz");}
-function wKto(i){z.kto=L.kto[i];pam("dst_"+z.rola+"_"+B,z.kto);idz("grupa");}
-function zKto(){var v=el("inp").value.trim();if(v.length<3){el("inp").style.borderColor="#c62828";return;}z.kto=v;pam("dst_"+z.rola+"_"+B,v);idz("grupa");}
+function poKto(){idz(z.rola==="Kierownik"?"co":"grupa");}
+function wKto(i){z.kto=L.kto[i];pam("dst_"+z.rola+"_"+B,z.kto);poKto();}
+function zKto(){var v=el("inp").value.trim();if(v.length<3){el("inp").style.borderColor="#c62828";return;}z.kto=v;pam("dst_"+z.rola+"_"+B,v);poKto();}
 function zNrWz(){z.nrwz=el("inp").value.trim().slice(0,40);idz("foto");}
 function wGrupa(i){z.grupa=L.grupa[i];idz("material");}
 function wMat(i){var m=L.material[i];z.material=m.nazwa;z.inny=false;z.jm=m.jm;z.dostawca="";z.palP="";z.palO="";poMaterialu();}
@@ -138,8 +209,8 @@ function wyslij(){var b=el("wyslij");z.uwagi=el("uw").value.trim();b.disabled=tr
   el("tresc").innerHTML="<div class=\"ok"+(tel?" tel":"")+"\">"+t+"</div><button class=\"k go\" onclick=\"nastepna()\">Następna dostawa</button>";pokazStan();}
  function zle(m){b.disabled=false;b.textContent="WYŚLIJ ✓";el("tresc").insertAdjacentHTML("afterbegin","<div class=\"blad\">"+esc(m)+"</div>");}
  if(navigator.onLine===false){var r=doKolejki(d);if(r)gotowe(r==="ok"?"✓ Zapisane w telefonie – wyślę, gdy będzie zasięg":"✓ Zapisane w telefonie BEZ zdjęcia (brak miejsca) – wyślę, gdy będzie zasięg",true);else zle("Brak miejsca w pamięci telefonu. Spróbuj bez zdjęcia.");return;}
- wyslijJedno(d).then(function(godz){gotowe("✓ Zapisane, godz. "+esc(godz));wyslijKolejke();},function(e){
+ wyslijJedno(d).then(function(o){gotowe("✓ Zapisane, godz. "+esc(o.godz));wyslijKolejke();},function(e){
   if(e&&e.serwer){zle(e.message);return;}
   var r=doKolejki(d);if(r)gotowe(r==="ok"?"✓ Zapisane w telefonie – wyślę, gdy będzie zasięg":"✓ Zapisane w telefonie BEZ zdjęcia (brak miejsca) – wyślę, gdy będzie zasięg",true);else zle("Nie udało się wysłać ani zapisać w telefonie. Spróbuj ponownie.");});}
-function nastepna(){var r=z.rola,k=z.kto;z={rola:r,kto:k};hist=["rola","kto"];idz("grupa");}
+function nastepna(){var r=z.rola,k=z.kto;z={rola:r,kto:k};hist=r==="Kierownik"?["rola","kto","co"]:["rola","kto"];idz("grupa");}
 </script></body></html>
