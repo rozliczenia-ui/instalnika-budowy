@@ -98,7 +98,7 @@ function kafle(lista,fn,podpisy){var h="";lista.forEach(function(v,i){h+="<butto
 function wpis(pole,etykieta,dalej,typ){return "<input class=\"t\" id=\"inp\" "+(typ==="num"?"inputmode=\"decimal\"":"autocomplete=\"off\"")+" placeholder=\""+esc(etykieta)+"\" value=\""+esc(z[pole]||"")+"\"><button class=\"k go\" onclick=\""+dalej+"\">Dalej →</button>";}
 function grupy(){var g=[];D.materialy.forEach(function(m){if(g.indexOf(m.grupa)<0)g.push(m.grupa);});return g;}
 function rysuj(){var k=hist[hist.length-1];el("krok").textContent="Krok "+hist.length;el("wstecz").style.display=hist.length>1?"block":"none";var h="";
- if(k==="rola"){el("pyt").textContent="Kto zgłasza?";L.rola=["Operator","Kierowca"];h=kafle(L.rola,"wRola");}
+ if(k==="rola"){el("pyt").textContent="Kto zgłasza?";L.rola=["Operator","Kierowca","Brygadzista"];h=kafle(L.rola,"wRola");}
  if(k==="kto"){el("pyt").textContent="Kim jesteś?";var o=(D.osoby[z.rola]||[]).slice();var p=pam("dst_"+z.rola+"_"+B);if(p&&o.indexOf(p)>0){o.splice(o.indexOf(p),1);o.unshift(p);}L.kto=o;h=kafle(o,"wKto")+"<button class=\"k drugi\" onclick=\"idz('ktoWpisz')\">Inna osoba – wpisz</button>";}
  if(k==="ktoWpisz"){el("pyt").textContent="Imię i nazwisko";h=wpis("kto","Imię i nazwisko","zKto()");}
  if(k==="grupa"){el("pyt").textContent="Co przyjechało?";L.grupa=grupy();h=kafle(L.grupa,"wGrupa")+"<button class=\"k drugi\" onclick=\"idz('innyMat')\">Inny materiał (spoza listy) – wpisz</button>";}
