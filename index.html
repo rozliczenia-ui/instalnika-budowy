@@ -29,7 +29,7 @@ label.l{display:block;font-size:20px;margin:6px 0}
 img.p{max-width:100%;border-radius:10px;margin:0 0 12px}
 .ok{font-size:30px;font-weight:bold;color:#1e7d32;margin:20px 0}
 .ok.tel{font-size:24px;color:#8a5a00}
-.k.zam{border-color:#1565c0}.k.zam.go{background:#1565c0}
+.k.wyw{border-color:#e65100}.k.zam{border-color:#1565c0}.k.zam.go{background:#1565c0}
 .poz{background:#fff;border-radius:12px;padding:10px 12px;margin:0 0 10px;font-size:19px;display:flex;justify-content:space-between;align-items:center;gap:8px}
 .poz button{font-size:18px;padding:8px 12px;border:2px solid #c62828;color:#c62828;border-radius:10px;background:#fff}
 .zl{background:#fff;border-radius:12px;padding:10px 12px;margin:0 0 10px;font-size:17px;line-height:1.45}
@@ -45,7 +45,8 @@ input[type=date].t{font-size:24px}
 <div id="kol"></div><div id="wstecz" style="display:none"><button onclick="wstecz()">← Wstecz</button></div>
 <script>
 var API="https://script.google.com/macros/s/AKfycby0u1vCrWQeQnyRKra-infX0hBNYwGQZYPz85fFqcuz024XehL4CDTY5_u82w0Su7dL/exec";
-var B=(new URLSearchParams(location.search).get("b")||"").trim();if(B){pam("dst_ostatnia",B);}else{B=pam("dst_ostatnia")||"";}
+var Q=new URLSearchParams(location.search);var K=Q.has("k");var KP=K?(pam("dst_kier_pin")||""):"";var KI=null;
+var B=K?(pam("dst_kier_bud")||""):(Q.get("b")||"").trim();if(!K){if(B){pam("dst_ostatnia",B);}else{B=pam("dst_ostatnia")||"";}}
 var D=null;var z={};var hist=[];var L={};var POMIN="<button class=\"k drugi\" onclick=\"bezDost()\">Pomiń – dostawca nieznany</button>";
 function bezDost(){z.dostawca="";poDostawcy();}
 function el(id){return document.getElementById(id);}
@@ -54,7 +55,7 @@ function pam(k,v){try{if(v===undefined)return localStorage.getItem(k);localStora
 function liczba(x){return (Math.round(x*10)/10).toLocaleString("pl-PL");}
 function pokazBlad(m){el("bud").textContent="Dostawa materiału";el("pyt").textContent="";el("krok").textContent="";el("tresc").innerHTML="<div class=\"blad\">"+esc(m)+"</div>";}
 // --- dane budowy: najpierw z pamięci telefonu (działa bez zasięgu), potem świeże z Google
-function laduj(){if(!B){pokazBlad("Brak kodu budowy w adresie. Zeskanuj kartkę QR z budowy.");return;}
+function laduj(){if(K){startK();return;}if(!B){pokazBlad("Brak kodu budowy w adresie. Zeskanuj kartkę QR z budowy.");return;}
  var c=null;try{c=JSON.parse(pam("dst_dane_"+B)||"null");}catch(e){}
  if(c&&c.d&&!c.d.blad)start(c.d);
  fetch(API+"?api=dane&b="+encodeURIComponent(B)).then(function(r){return r.json();}).then(function(d){
@@ -77,7 +78,7 @@ function usunZKol(id){zapKol(kol().filter(function(x){return x.idz!==id;}));}
 var wysylam=false;
 function wyslijKolejke(){if(wysylam)return;var k=kol();if(!k.length){pokazStan();return;}wysylam=true;pokazStan();var d=k[0];
  wyslijJedno(d).then(function(){usunZKol(d.idz);},function(e){if(e&&e.serwer){var o=[];try{o=JSON.parse(pam("dst_odrzucone")||"[]");}catch(x){}
-   o.push(d.typ==="zamowienie"?{m:"Zamówienie: "+d.pozycje.map(function(p){return p.material;}).join(", "),i:d.termin,b:e.message}:{m:d.material,i:d.ilosc,b:e.message});pam("dst_odrzucone",JSON.stringify(o.slice(-10)));usunZKol(d.idz);}else{throw e;}})
+   o.push(d.typ==="zamowienie"?{m:"Zamówienie: "+d.pozycje.map(function(p){return p.material;}).join(", "),i:d.termin,b:e.message}:d.typ==="wywoz"?{m:"Wywóz: "+d.co+" → "+d.dokad,i:d.kursy+" kursy",b:e.message}:{m:d.material,i:d.ilosc,b:e.message});pam("dst_odrzucone",JSON.stringify(o.slice(-10)));usunZKol(d.idz);}else{throw e;}})
  .then(function(){wysylam=false;wyslijKolejke();},function(){wysylam=false;pokazStan();});}
 function pokazStan(){var k=kol(),o=[];try{o=JSON.parse(pam("dst_odrzucone")||"[]");}catch(e){}var h="";
  if(k.length)h+="<div class=\"pas\"><span>📤 Czeka na wysłanie: <b>"+k.length+"</b>"+(wysylam?" – wysyłam…":" (brak zasięgu)")+"</span>"+(wysylam?"":"<button onclick=\"wyslijKolejke()\">Wyślij teraz</button>")+"</div>";
@@ -86,7 +87,7 @@ function pokazStan(){var k=kol(),o=[];try{o=JSON.parse(pam("dst_odrzucone")||"[]
 window.addEventListener("online",wyslijKolejke);setInterval(function(){if(kol().length)wyslijKolejke();},60000);
 if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(function(){});}
 laduj();
-function start(d){if(d.blad){pokazBlad(d.blad);return;}D=d;el("bud").innerHTML=esc(d.budowa)+"<small>MATERIAŁY · budowa ustawiona w kodzie</small>";z={};hist=[];idz("rola");}
+function start(d){if(d.blad){pokazBlad(d.blad);return;}D=d;el("bud").innerHTML=esc(d.budowa)+"<small>BUDOWA · dostawy i wywozy</small>";z={};hist=[];idz("rola");}
 function idz(k){hist.push(k);rysuj();window.scrollTo(0,0);}
 function wstecz(){if(hist.length>1){hist.pop();rysuj();window.scrollTo(0,0);}}
 function mat(){if(z.inny)return null;for(var i=0;i<D.materialy.length;i++){if(D.materialy[i].nazwa===z.material)return D.materialy[i];}return null;}
@@ -97,7 +98,7 @@ function kafle(lista,fn,podpisy){var h="";lista.forEach(function(v,i){h+="<butto
 function wpis(pole,etykieta,dalej,typ){return "<input class=\"t\" id=\"inp\" "+(typ==="num"?"inputmode=\"decimal\"":"autocomplete=\"off\"")+" placeholder=\""+esc(etykieta)+"\" value=\""+esc(z[pole]||"")+"\"><button class=\"k go\" onclick=\""+dalej+"\">Dalej →</button>";}
 function grupy(){var g=[];D.materialy.forEach(function(m){if(g.indexOf(m.grupa)<0)g.push(m.grupa);});return g;}
 function rysuj(){var k=hist[hist.length-1];el("krok").textContent="Krok "+hist.length;el("wstecz").style.display=hist.length>1?"block":"none";var h="";
- if(k==="rola"){el("pyt").textContent="Kto zgłasza?";L.rola=["Operator","Kierowca","Kierownik"];h=kafle(L.rola,"wRola");}
+ if(k==="rola"){el("pyt").textContent="Kto zgłasza?";L.rola=["Operator","Kierowca"];h=kafle(L.rola,"wRola");}
  if(k==="kto"){el("pyt").textContent="Kim jesteś?";var o=(D.osoby[z.rola]||[]).slice();var p=pam("dst_"+z.rola+"_"+B);if(p&&o.indexOf(p)>0){o.splice(o.indexOf(p),1);o.unshift(p);}L.kto=o;h=kafle(o,"wKto")+"<button class=\"k drugi\" onclick=\"idz('ktoWpisz')\">Inna osoba – wpisz</button>";}
  if(k==="ktoWpisz"){el("pyt").textContent="Imię i nazwisko";h=wpis("kto","Imię i nazwisko","zKto()");}
  if(k==="grupa"){el("pyt").textContent="Co przyjechało?";L.grupa=grupy();h=kafle(L.grupa,"wGrupa")+"<button class=\"k drugi\" onclick=\"idz('innyMat')\">Inny materiał (spoza listy) – wpisz</button>";}
@@ -119,10 +120,36 @@ function rysuj(){var k=hist[hist.length-1];el("krok").textContent="Krok "+hist.l
    h=prz+"<div class=\"pod\"><b>Zgłasza:</b> "+esc(z.kto)+" ("+esc(z.rola)+")<br><b>Materiał:</b> "+esc(z.material)+(z.inny?" <i>(spoza listy)</i>":"")+"<br><b>Ilość:</b> "+esc(String(z.ilosc).replace(".",","))+" "+esc(jm)+"<br><b>Dostawca:</b> "+(z.dostawca?esc(z.dostawca):"<i>nie podano – uzupełni biuro</i>")+
    (z.palP!==undefined&&z.palP!==""?"<br><b>Palety:</b> przywiózł "+esc(z.palP)+", zabrał "+esc(z.palO||"0"):"")+"<br><b>Nr WZ:</b> "+(z.nrwz?esc(z.nrwz):"nie podano")+"<br><b>Zdjęcie WZ:</b> "+(z.foto?"tak":"nie")+"</div>"+
    "<input class=\"t\" id=\"uw\" style=\"font-size:20px\" placeholder=\"Uwagi (opcjonalnie)\" value=\""+esc(z.uwagi||"")+"\"><button class=\"k go\" id=\"wyslij\" onclick=\"wyslij()\">WYŚLIJ ✓</button>";}
- if(k==="co"){el("pyt").textContent="Co robisz?";var nz=(D.zamowienia||[]).filter(function(x){return /^(Nowe|Zam|Ponad|Spoza)/.test(x.st);}).length;
-   h="<button class=\"k\" onclick=\"idz('grupa')\">📦 Przyjmuję dostawę<small>przyjechał materiał – zdjęcie WZ</small></button>"+
-   "<button class=\"k zam\" onclick=\"wZam()\">📝 Zamawiam materiał<small>z budżetu budowy – biuro dowiezie"+(z.koszyk&&z.koszyk.length?" · w zamówieniu: "+z.koszyk.length+" poz.":"")+"</small></button>"+
-   "<button class=\"k drugi\" onclick=\"idz('lista')\">📋 Zamówienia tej budowy"+(nz?" ("+nz+" w toku)":"")+"</button>";}
+ if(k==="co"){el("pyt").textContent="Co robisz?";
+   if(!K){h="<button class=\"k\" onclick=\"idz('grupa')\">📦 Przyjmuję dostawę<small>przyjechał materiał – zdjęcie WZ</small></button>"+
+     "<button class=\"k wyw\" onclick=\"wWyw()\">🚚 Wywóz z budowy<small>co, dokąd, czyje auto, ile kursów</small></button>";}
+   else{var nz=(D.zamowienia||[]).filter(function(x){return /^(Nowe|Zam|Ponad|Spoza)/.test(x.st);}).length;
+   h="<button class=\"k zam\" onclick=\"wZam()\">📝 Zamawiam materiał<small>z budżetu budowy – biuro dowiezie"+(z.koszyk&&z.koszyk.length?" · w zamówieniu: "+z.koszyk.length+" poz.":"")+"</small></button>"+
+   "<button class=\"k drugi\" onclick=\"idz('lista')\">📋 Zamówienia tej budowy"+(nz?" ("+nz+" w toku)":"")+"</button>"+
+   "<button class=\"k drugi\" onclick=\"idz('ostatnie')\">👀 Dostawy i wywozy – ostatnie 14 dni</button>"+
+   "<button class=\"k\" onclick=\"idz('grupa')\">📦 Przyjmuję dostawę<small>sam odbierasz materiał</small></button>"+
+   "<button class=\"k wyw\" onclick=\"wWyw()\">🚚 Wywóz z budowy</button>"+
+   ((KI&&KI.budowy.length>1)?"<button class=\"k drugi\" onclick=\"hist=[];idz('kbud')\">↔ Zmień budowę</button>":"")+
+   "<button class=\"k drugi\" onclick=\"wyloguj()\">Wyloguj (to nie mój telefon)</button>";}}
+ if(k==="ostatnie"){el("pyt").textContent="Ostatnie 14 dni";var ol=D.ostatnie||[];
+   h=ol.length?ol.map(function(x){return "<div class=\"zl\"><b>"+(x.typ==="W"?"🚚 ":"📦 ")+esc(x.opis)+"</b> – "+liczba(x.il)+" "+esc(x.jm)+"<br>"+esc(x.kiedy)+" · "+esc(x.kto)+(x.dod&&x.dod!=="— nie podano —"?" · "+esc(x.dod):"")+"<br><span class=\"st\">"+esc(x.st)+"</span>"+(x.foto?" · <a href=\""+esc(x.foto)+"\" target=\"_blank\">zdjęcie</a>":"")+"</div>";}).join(""):"<div class=\"info\">Brak dostaw i wywozów w ostatnich 14 dniach.</div>";}
+ if(k==="kpin"){el("pyt").textContent="Twój PIN";h="<div class=\"info\">Link kierownika – zamówienia i podgląd Twoich budów. PIN dostajesz z biura.</div><input class=\"t\" id=\"inp\" type=\"password\" inputmode=\"numeric\" autocomplete=\"off\" maxlength=\"6\" placeholder=\"PIN\"><button class=\"k go zam\" id=\"kok\" onclick=\"zPin()\">Dalej →</button>";}
+ if(k==="kbud"){el("pyt").textContent="Która budowa?";L.kbud=(KI&&KI.budowy)||[];h=L.kbud.length?kafle(L.kbud.map(function(x){return x.kod+" "+x.nazwa;}),"wKBud"):"<div class=\"blad\">Nie masz przypisanych budów. Biuro wpisuje Twój e-mail przy budowie (zakładka „Budowy”).</div>";
+   h+="<button class=\"k drugi\" onclick=\"wyloguj()\">Wyloguj</button>";}
+ if(k==="wco"){el("pyt").textContent="Co wywozisz?";L.wco=(D.wywoz&&D.wywoz.co)||[];h=kafle(L.wco,"wWCo")+"<button class=\"k drugi\" onclick=\"idz('wcoWpisz')\">Inne – wpisz</button>";}
+ if(k==="wcoWpisz"){el("pyt").textContent="Co wywozisz?";h=wpisW("co","np. gruz z rozbiórki","zWCo()");}
+ if(k==="wdokad"){el("pyt").textContent="Dokąd?";var W=D.wywoz||{};L.wdok=(W.miejsca||[]).map(function(m){return m.n;}).concat((W.budowy||[]).map(function(b){return "→ budowa "+b;}));
+   h=kafle(L.wdok,"wWDok",(W.miejsca||[]).map(function(m){return m.r;}).concat((W.budowy||[]).map(function(){return "przewóz na inną naszą budowę";})))+"<button class=\"k drugi\" onclick=\"idz('wdokWpisz')\">Inne miejsce – wpisz</button>";}
+ if(k==="wdokWpisz"){el("pyt").textContent="Dokąd?";h=wpisW("dokad","np. Pan Kowalski, Łomianki","zWDok()");}
+ if(k==="wauto"){el("pyt").textContent="Czyje auto?";var W=D.wywoz||{};L.wauto=[W.wlasny||"Instalnika (własne auto)"].concat(W.firmy||[]);var ost=pam("dst_wyw_firma_"+B);
+   h=kafle(L.wauto,"wWAuto",L.wauto.map(function(f,i){return i===0?"nasze auto":(f===ost?"ostatnio":"");}))+"<button class=\"k drugi\" onclick=\"idz('wautoWpisz')\">Inna firma – wpisz</button>";}
+ if(k==="wautoWpisz"){el("pyt").textContent="Czyje auto? (firma)";h=wpisW("firma","Nazwa firmy","zWAuto()");}
+ if(k==="wnr"){el("pyt").textContent="Numer rejestracyjny";var nr=pam("dst_wyw_nr_"+B);h="<div class=\"info\">Przepisz z auta (pomaga rozliczyć firmę).</div><input class=\"t\" id=\"inp\" autocomplete=\"off\" style=\"text-transform:uppercase\" placeholder=\"np. WX 12345\" value=\""+esc(z.w.nr||nr||"")+"\"><button class=\"k go\" onclick=\"zWNr()\">Dalej →</button><button class=\"k drugi\" onclick=\"z.w.nr='';idz('wkursy')\">Pomiń</button>";}
+ if(k==="wkursy"){el("pyt").textContent="Ile kursów?";var n=z.w.kursy||1;h="<div style=\"display:flex;align-items:center;justify-content:center;gap:18px;margin:10px 0 18px\"><button class=\"k mini\" style=\"font-size:34px;min-width:90px\" onclick=\"zmK(-1)\">−</button><span style=\"font-size:54px;font-weight:bold;min-width:80px;text-align:center\">"+n+"</span><button class=\"k mini\" style=\"font-size:34px;min-width:90px\" onclick=\"zmK(1)\">+</button></div><div class=\"info\">Każdy wyjazd pełnego auta = 1 kurs.</div><button class=\"k go\" onclick=\"z.w.kursy="+n+";idz('wfoto')\">Dalej →</button>";}
+ if(k==="wfoto"){el("pyt").textContent="Zdjęcie karty / kwitu";h=(z.foto?"<img class=\"p\" src=\""+z.foto+"\">":"")+"<label class=\"k\" style=\"text-align:center\">📷 "+(z.foto?"Zrób ponownie":"Zrób zdjęcie")+"<input type=\"file\" accept=\"image/*\" capture=\"environment\" style=\"display:none\" onchange=\"foto(this)\"></label>"+(z.foto?"<button class=\"k go\" onclick=\"idz('wpod')\">Dalej →</button>":"<button class=\"k drugi\" onclick=\"z.foto='';idz('wpod')\">Pomiń – bez zdjęcia</button>");}
+ if(k==="wpod"){el("pyt").textContent="Sprawdź i wyślij";var w=z.w;
+   h="<div class=\"pod\"><b>Zgłasza:</b> "+esc(z.kto)+" ("+esc(z.rola)+")<br><b>Co:</b> "+esc(w.co)+"<br><b>Dokąd:</b> "+esc(w.dokad)+"<br><b>Auto:</b> "+esc(w.wlasny?"nasze":w.firma)+(w.nr?" · "+esc(w.nr):"")+"<br><b>Kursy:</b> "+w.kursy+"<br><b>Zdjęcie:</b> "+(z.foto?"tak":"nie")+"</div>"+
+   "<input class=\"t\" id=\"uw\" style=\"font-size:20px\" placeholder=\"Uwagi (opcjonalnie)\" value=\""+esc(w.uwagi||"")+"\"><button class=\"k go\" id=\"wyslij\" onclick=\"wyslijW()\">WYŚLIJ ✓</button>";}
  if(k==="lista"){el("pyt").textContent="Zamówienia budowy";var zl=D.zamowienia||[];
    h=zl.length?zl.map(function(x){var c=/^Nowe/.test(x.st)?"Nowe":/^Zam/.test(x.st)?"Zam":/^Dos/.test(x.st)?"Dos":/^Anu/.test(x.st)?"Anu":"bud";
      return "<div class=\"zl\"><b>"+esc(x.mat)+"</b> – "+liczba(x.il)+" "+esc(x.jm)+"<br>"+esc(x.nr)+" · na "+esc(x.kiedy)+", "+esc(x.pora.split(" (")[0].toLowerCase())+" · "+esc(x.kto)+"<br><span class=\"st "+c+"\">"+esc(x.st)+"</span></div>";}).join("")
@@ -160,7 +187,7 @@ function wZJm(i){z.zjm=L.jm[i];idz("zilosc");}
 function zZIlosc(){var v=el("inp").value.trim().replace(",",".");var n=Number(v);if(!(n>0&&n<100000)){el("inp").style.borderColor="#c62828";return;}
  var m=zmat();var ponad=m?n>doZam(m)+1e-9:false;
  z.koszyk.push({material:z.zmaterial,inny:!!z.zinny,jm:m?m.jm:z.zjm,ilosc:n,ponad:ponad});z.zmat="";
- hist=["rola","kto","co"];idz("koszyk");}
+ hist=baza();idz("koszyk");}
 function usunPoz(i){z.koszyk.splice(i,1);rysuj();}
 function dwa(n){return (n<10?"0":"")+n;}
 function iso(d){return d.getFullYear()+"-"+dwa(d.getMonth()+1)+"-"+dwa(d.getDate());}
@@ -172,7 +199,7 @@ function wDzien(i){z.termin=L.dni[i].d;idz("pora");}
 function zData(){var v=el("data").value;if(!/^\d{4}-\d{2}-\d{2}$/.test(v)||v<L.dni[0].d){el("data").style.borderColor="#c62828";return;}z.termin=v;idz("pora");}
 function wPora(i){z.pora=L.pora[i];idz("zpod");}
 function wyslijZam(){var b=el("wyslij");z.zuw=el("uw").value.trim();b.disabled=true;b.textContent="Wysyłanie…";
- var d={typ:"zamowienie",kod:B,rola:z.rola,kto:z.kto,termin:z.termin,pora:z.pora,uwagi:z.zuw,
+ var d={typ:"zamowienie",pin:KP,kod:B,rola:z.rola,kto:z.kto,termin:z.termin,pora:z.pora,uwagi:z.zuw,
   pozycje:z.koszyk.map(function(p){return {material:p.material,inny:p.inny,jm:p.jm,ilosc:p.ilosc};}),idz:noweId(),czas:Date.now()};
  function gotowe(t,tel){(D.zamowienia=D.zamowienia||[]);if(!tel)d.pozycje.slice().reverse().forEach(function(p){D.zamowienia.unshift({nr:t.nr,mat:p.material,il:p.ilosc,jm:p.jm,kiedy:dzienTxt(d.termin).split(" ")[1],pora:d.pora,st:"Nowe",kto:d.kto});});
   if(!tel)D.materialy.forEach(function(m){m.zam=(m.zam||0)+d.pozycje.filter(function(p){return !p.inny&&p.material===m.nazwa;}).reduce(function(a,p){return a+p.ilosc;},0);});
@@ -181,10 +208,50 @@ function wyslijZam(){var b=el("wyslij");z.zuw=el("uw").value.trim();b.disabled=t
  function zle(m){b.disabled=false;b.textContent="WYŚLIJ ZAMÓWIENIE ✓";el("tresc").insertAdjacentHTML("afterbegin","<div class=\"blad\">"+esc(m)+"</div>");}
  function wKol(){var r=doKolejki(d);if(r)gotowe({txt:"✓ Zamówienie zapisane w telefonie – wyślę, gdy będzie zasięg"},true);else zle("Nie udało się wysłać ani zapisać w telefonie. Spróbuj ponownie.");}
  if(navigator.onLine===false){wKol();return;}
- wyslijJedno(d).then(function(o){gotowe(o);wyslijKolejke();},function(e){if(e&&e.serwer){zle(e.message);return;}wKol();});}
-function poZam(){hist=["rola","kto"];idz("co");}
+ wyslijJedno(d).then(function(o){gotowe(o);wyslijKolejke();odswiezK();},function(e){if(e&&e.serwer){zle(e.message);return;}wKol();});}
+function poZam(){hist=baza().slice(0,-1);idz("co");}
+// --- wywóz
+function wWyw(){z.w={kursy:1};z.foto="";idz("wco");}
+function wpisW(pole,etykieta,dalej){return "<input class=\"t\" id=\"inp\" autocomplete=\"off\" placeholder=\""+esc(etykieta)+"\" value=\""+esc(z.w[pole]||"")+"\"><button class=\"k go\" onclick=\""+dalej+"\">Dalej →</button>";}
+function zWpis(min){var v=el("inp").value.trim();if(v.length<min){el("inp").style.borderColor="#c62828";return null;}return v.slice(0,80);}
+function wWCo(i){z.w.co=L.wco[i];idz("wdokad");}
+function zWCo(){var v=zWpis(3);if(v===null)return;z.w.co=v;idz("wdokad");}
+function wWDok(i){z.w.dokad=L.wdok[i];idz("wauto");}
+function zWDok(){var v=zWpis(3);if(v===null)return;z.w.dokad=v;idz("wauto");}
+function wWAuto(i){if(i===0){z.w.wlasny=true;z.w.firma="";}else{z.w.wlasny=false;z.w.firma=L.wauto[i];pam("dst_wyw_firma_"+B,z.w.firma);}idz("wnr");}
+function zWAuto(){var v=zWpis(2);if(v===null)return;z.w.wlasny=false;z.w.firma=v;pam("dst_wyw_firma_"+B,v);idz("wnr");}
+function zWNr(){var v=el("inp").value.trim().toUpperCase().slice(0,15);z.w.nr=v;if(v)pam("dst_wyw_nr_"+B,v);idz("wkursy");}
+function zmK(d){z.w.kursy=Math.max(1,Math.min(99,(z.w.kursy||1)+d));rysuj();}
+function wyslijW(){var b=el("wyslij");z.w.uwagi=el("uw").value.trim();b.disabled=true;b.textContent="Wysyłanie…";var w=z.w;
+ var d={typ:"wywoz",pin:K?KP:"",kod:B,rola:z.rola,kto:z.kto,co:w.co,dokad:w.dokad,wlasny:!!w.wlasny,firma:w.firma||"",nr:w.nr||"",kursy:w.kursy,foto:z.foto||"",uwagi:w.uwagi||"",idz:noweId(),czas:Date.now()};
+ function gotowe(t,tel){el("krok").textContent="";el("pyt").textContent="";el("wstecz").style.display="none";
+  el("tresc").innerHTML="<div class=\"ok"+(tel?" tel":"")+"\">"+t+"</div><button class=\"k go\" onclick=\"nastepnyW()\">Następny wywóz</button>"+(K?"<button class=\"k drugi\" onclick=\"hist=baza().slice(0,-1);idz('co')\">Menu</button>":"<button class=\"k drugi\" onclick=\"hist=baza().slice(0,-1);idz('co')\">Przyjęcie dostawy</button>");pokazStan();}
+ function zle(m){b.disabled=false;b.textContent="WYŚLIJ ✓";el("tresc").insertAdjacentHTML("afterbegin","<div class=\"blad\">"+esc(m)+"</div>");}
+ function wKol(){var r=doKolejki(d);if(r)gotowe("✓ Zapisane w telefonie – wyślę, gdy będzie zasięg",true);else zle("Nie udało się wysłać ani zapisać w telefonie. Spróbuj ponownie.");}
+ if(navigator.onLine===false){wKol();return;}
+ wyslijJedno(d).then(function(o){gotowe("✓ Wywóz zapisany, godz. "+esc(o.godz));wyslijKolejke();odswiezK();},function(e){if(e&&e.serwer){zle(e.message);return;}wKol();});}
+// --- kierownik (link ?k – PIN, jego budowy)
+function kApi(o){o.typ="kier";o.pin=KP;return fetch(API,{method:"POST",body:JSON.stringify(o)}).then(function(r){return r.json();});}
+function startK(){el("bud").innerHTML="Kierownik budowy<small>ZAMÓWIENIA · DOSTAWY · WYWOZY</small>";wyslijKolejke();if(!KP){hist=[];idz("kpin");return;}
+ var c=null;try{c=JSON.parse(pam("dst_kier_info")||"null");}catch(e){}if(c){KI=c;}
+ kApi({akcja:"login"}).then(function(o){if(o.zlyPin){wyloguj("PIN jest nieaktualny – wpisz nowy.");return;}if(o.blad){pokazBlad(o.blad);return;}KI=o;pam("dst_kier_info",JSON.stringify(o));poLoginie();},
+  function(){if(KI){poLoginie();}else{pokazBlad("Brak internetu. Otwórz stronę raz z zasięgiem.");}});}
+function poLoginie(){z={rola:"Kierownik",kto:KI.imie};var ok=KI.budowy.some(function(x){return x.kod===B;});if(!ok)B=KI.budowy.length===1?KI.budowy[0].kod:"";
+ if(B)wczytajBud();else{hist=[];idz("kbud");}}
+function zPin(){var v=el("inp").value.trim();if(!/^\d{4,6}$/.test(v)){el("inp").style.borderColor="#c62828";return;}var b=el("kok");b.disabled=true;b.textContent="Sprawdzam…";KP=v;
+ kApi({akcja:"login"}).then(function(o){if(o.blad){KP="";b.disabled=false;b.textContent="Dalej →";el("tresc").insertAdjacentHTML("afterbegin","<div class=\"blad\">"+esc(o.blad)+"</div>");return;}
+  pam("dst_kier_pin",v);KI=o;pam("dst_kier_info",JSON.stringify(o));poLoginie();},function(){KP="";b.disabled=false;b.textContent="Dalej →";el("tresc").insertAdjacentHTML("afterbegin","<div class=\"blad\">Brak internetu – PIN trzeba sprawdzić z zasięgiem.</div>");});}
+function odswiezK(){if(!K||!B)return;kApi({akcja:"budowa",kod:B}).then(function(d){if(!d.blad){var kosz=D&&D.materialy;D=d;pam("dst_kdane_"+B,JSON.stringify(d));}},function(){});}
+function wKBud(i){B=L.kbud[i].kod;pam("dst_kier_bud",B);wczytajBud();}
+function wczytajBud(){var c=null;try{c=JSON.parse(pam("dst_kdane_"+B)||"null");}catch(e){}
+ var pokaz=function(d){D=d;el("bud").innerHTML=esc(d.budowa)+"<small>KIEROWNIK · "+esc(KI.imie)+"</small>";z={rola:"Kierownik",kto:KI.imie,koszyk:z.koszyk||[]};hist=["kbud"];idz("co");};
+ el("tresc").innerHTML="<div class=\"info\">Wczytuję budowę…</div>";
+ kApi({akcja:"budowa",kod:B}).then(function(d){if(d.zlyPin){wyloguj("PIN jest nieaktualny – wpisz nowy.");return;}if(d.blad){pokazBlad(d.blad);return;}pam("dst_kdane_"+B,JSON.stringify(d));pokaz(d);},
+  function(){if(c)pokaz(c);else pokazBlad("Brak internetu. Otwórz stronę raz z zasięgiem.");});}
+function wyloguj(m){pam("dst_kier_pin","");pam("dst_kier_info","");pam("dst_kier_bud","");KP="";KI=null;B="";hist=[];idz("kpin");if(m)el("tresc").insertAdjacentHTML("afterbegin","<div class=\"blad\">"+esc(m)+"</div>");}
 function wRola(i){z.rola=L.rola[i];idz(D.osoby[z.rola]&&D.osoby[z.rola].length?"kto":"ktoWpisz");}
-function poKto(){idz(z.rola==="Kierownik"?"co":"grupa");}
+function poKto(){idz("co");}
+function baza(){return K?["kbud","co"]:["rola","kto","co"];}
 function wKto(i){z.kto=L.kto[i];pam("dst_"+z.rola+"_"+B,z.kto);poKto();}
 function zKto(){var v=el("inp").value.trim();if(v.length<3){el("inp").style.borderColor="#c62828";return;}z.kto=v;pam("dst_"+z.rola+"_"+B,v);poKto();}
 function zNrWz(){z.nrwz=el("inp").value.trim().slice(0,40);idz("foto");}
@@ -209,8 +276,9 @@ function wyslij(){var b=el("wyslij");z.uwagi=el("uw").value.trim();b.disabled=tr
   el("tresc").innerHTML="<div class=\"ok"+(tel?" tel":"")+"\">"+t+"</div><button class=\"k go\" onclick=\"nastepna()\">Następna dostawa</button>";pokazStan();}
  function zle(m){b.disabled=false;b.textContent="WYŚLIJ ✓";el("tresc").insertAdjacentHTML("afterbegin","<div class=\"blad\">"+esc(m)+"</div>");}
  if(navigator.onLine===false){var r=doKolejki(d);if(r)gotowe(r==="ok"?"✓ Zapisane w telefonie – wyślę, gdy będzie zasięg":"✓ Zapisane w telefonie BEZ zdjęcia (brak miejsca) – wyślę, gdy będzie zasięg",true);else zle("Brak miejsca w pamięci telefonu. Spróbuj bez zdjęcia.");return;}
- wyslijJedno(d).then(function(o){gotowe("✓ Zapisane, godz. "+esc(o.godz));wyslijKolejke();},function(e){
+ wyslijJedno(d).then(function(o){gotowe("✓ Zapisane, godz. "+esc(o.godz));wyslijKolejke();odswiezK();},function(e){
   if(e&&e.serwer){zle(e.message);return;}
   var r=doKolejki(d);if(r)gotowe(r==="ok"?"✓ Zapisane w telefonie – wyślę, gdy będzie zasięg":"✓ Zapisane w telefonie BEZ zdjęcia (brak miejsca) – wyślę, gdy będzie zasięg",true);else zle("Nie udało się wysłać ani zapisać w telefonie. Spróbuj ponownie.");});}
-function nastepna(){var r=z.rola,k=z.kto;z={rola:r,kto:k};hist=r==="Kierownik"?["rola","kto","co"]:["rola","kto"];idz("grupa");}
+function nastepna(){var r=z.rola,k=z.kto;z={rola:r,kto:k};hist=baza();idz("grupa");}
+function nastepnyW(){var r=z.rola,k=z.kto,w=z.w||{};z={rola:r,kto:k,w:{wlasny:w.wlasny,firma:w.firma,nr:w.nr}};hist=baza();idz("wco");}
 </script></body></html>
