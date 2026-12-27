@@ -155,11 +155,11 @@ function rysuj(){var k=hist[hist.length-1];el("krok").textContent="Krok "+hist.l
  if(k==="wauto"){el("pyt").textContent="Czyje auto?";var W=D.wywoz||{};L.wauto=[W.wlasny||"Instalnika (własne auto)"].concat(W.firmy||[]);var ost=pam("dst_wyw_firma_"+B);
    h=kafle(L.wauto,"wWAuto",L.wauto.map(function(f,i){return i===0?"nasze auto":(f===ost?"ostatnio":"");}))+"<button class=\"k drugi\" onclick=\"idz('wautoWpisz')\">Inna firma – wpisz</button>";}
  if(k==="wautoWpisz"){el("pyt").textContent="Czyje auto? (firma)";h=wpisW("firma","Nazwa firmy","zWAuto()");}
- if(k==="wnr"){el("pyt").textContent="Numer rejestracyjny";var nr=pam("dst_wyw_nr_"+B);h="<div class=\"info\">Przepisz z auta (pomaga rozliczyć firmę).</div><input class=\"t\" id=\"inp\" autocomplete=\"off\" style=\"text-transform:uppercase\" placeholder=\"np. WX 12345\" value=\""+esc(z.w.nr||nr||"")+"\"><button class=\"k go\" onclick=\"zWNr()\">Dalej →</button><button class=\"k drugi\" onclick=\"z.w.nr='';idz('wkursy')\">Pomiń</button>";}
+ if(k==="wnr"){el("pyt").textContent="Numer rejestracyjny";var nr=pam("dst_wyw_nr_"+B);h="<div class=\"info\">Przepisz z auta. Każdy wyjazd auta = osobny wpis.</div><input class=\"t\" id=\"inp\" autocomplete=\"off\" style=\"text-transform:uppercase\" placeholder=\"np. WX 12345\" value=\""+esc(z.w.nr||nr||"")+"\"><button class=\"k go\" onclick=\"zWNr()\">Dalej →</button><button class=\"k drugi\" onclick=\"z.w.nr='';idz('wfoto')\">Pomiń</button>";}
  if(k==="wkursy"){el("pyt").textContent="Ile kursów?";var n=z.w.kursy||1;h="<div style=\"display:flex;align-items:center;justify-content:center;gap:18px;margin:10px 0 18px\"><button class=\"k mini\" style=\"font-size:34px;min-width:90px\" onclick=\"zmK(-1)\">−</button><span style=\"font-size:54px;font-weight:bold;min-width:80px;text-align:center\">"+n+"</span><button class=\"k mini\" style=\"font-size:34px;min-width:90px\" onclick=\"zmK(1)\">+</button></div><div class=\"info\">Każdy wyjazd pełnego auta = 1 kurs.</div><button class=\"k go\" onclick=\"z.w.kursy="+n+";idz('wfoto')\">Dalej →</button>";}
  if(k==="wfoto"){el("pyt").textContent="Zdjęcie karty / kwitu";h=(z.foto?"<img class=\"p\" src=\""+z.foto+"\">":"")+"<label class=\"k\" style=\"text-align:center\">📷 "+(z.foto?"Zrób ponownie":"Zrób zdjęcie")+"<input type=\"file\" accept=\"image/*\" capture=\"environment\" style=\"display:none\" onchange=\"foto(this)\"></label>"+(z.foto?"<button class=\"k go\" onclick=\"idz('wpod')\">Dalej →</button>":"<button class=\"k drugi\" onclick=\"z.foto='';idz('wpod')\">Pomiń – bez zdjęcia</button>");}
  if(k==="wpod"){el("pyt").textContent="Sprawdź i wyślij";var w=z.w;
-   h="<div class=\"pod\"><b>Zgłasza:</b> "+esc(z.kto)+" ("+esc(z.rola)+")<br><b>Co:</b> "+esc(w.co)+"<br><b>Dokąd:</b> "+esc(w.cel==="firma"?"zwałka firmy "+w.firma:w.dokad)+"<br><b>Auto:</b> "+esc(w.wlasny?"nasze":w.firma)+(w.nr?" · "+esc(w.nr):"")+"<br><b>Kursy:</b> "+w.kursy+"<br><b>Zdjęcie:</b> "+(z.foto?"tak":"nie")+"</div>"+
+   h="<div class=\"pod\"><b>Zgłasza:</b> "+esc(z.kto)+" ("+esc(z.rola)+")<br><b>Co:</b> "+esc(w.co)+"<br><b>Dokąd:</b> "+esc(w.cel==="firma"?"zwałka firmy "+w.firma:w.dokad)+"<br><b>Auto:</b> "+esc(w.wlasny?"nasze":w.firma)+(w.nr?" · "+esc(w.nr):"")+"<br><b>Zdjęcie:</b> "+(z.foto?"tak":"nie")+"</div>"+
    "<input class=\"t\" id=\"uw\" style=\"font-size:20px\" placeholder=\"Uwagi (opcjonalnie)\" value=\""+esc(w.uwagi||"")+"\"><button class=\"k go\" id=\"wyslij\" onclick=\"wyslijW()\">WYŚLIJ ✓</button>";}
  if(k==="lista"){el("pyt").textContent="Zamówienia budowy";var zl=D.zamowienia||[];
    h=zl.length?zl.map(function(x){var c=/^Nowe/.test(x.st)?"Nowe":/^Zam/.test(x.st)?"Zam":/^Dos/.test(x.st)?"Dos":/^Anu/.test(x.st)?"Anu":"bud";
@@ -222,7 +222,7 @@ function wyslijZam(){var b=el("wyslij");z.zuw=el("uw").value.trim();b.disabled=t
  wyslijJedno(d).then(function(o){gotowe(o);wyslijKolejke();odswiezK();},function(e){if(e&&e.serwer){zle(e.message);return;}wKol();});}
 function poZam(){hist=baza().slice(0,-1);idz("co");}
 // --- wywóz
-function wWyw(){z.w={kursy:1};z.foto="";idz("wco");}
+function wWyw(){z.w={};z.foto="";idz("wco");}
 function wpisW(pole,etykieta,dalej){return "<input class=\"t\" id=\"inp\" autocomplete=\"off\" placeholder=\""+esc(etykieta)+"\" value=\""+esc(z.w[pole]||"")+"\"><button class=\"k go\" onclick=\""+dalej+"\">Dalej →</button>";}
 function zWpis(min){var v=el("inp").value.trim();if(v.length<min){el("inp").style.borderColor="#c62828";return null;}return v.slice(0,80);}
 function wWCo(i){z.w.co=L.wco[i];idz("wdokad");}
@@ -234,10 +234,10 @@ function wWDok(i){z.w.dokad=L.wdok[i];idz("wauto");}
 function zWDok(){var v=zWpis(3);if(v===null)return;z.w.dokad=v;idz("wauto");}
 function wWAuto(i){if(i===0){z.w.wlasny=true;z.w.firma="";}else{z.w.wlasny=false;z.w.firma=L.wauto[i];pam("dst_wyw_firma_"+B,z.w.firma);}idz("wnr");}
 function zWAuto(){var v=zWpis(2);if(v===null)return;z.w.wlasny=false;z.w.firma=v;pam("dst_wyw_firma_"+B,v);idz("wnr");}
-function zWNr(){var v=el("inp").value.trim().toUpperCase().slice(0,15);z.w.nr=v;if(v)pam("dst_wyw_nr_"+B,v);idz("wkursy");}
+function zWNr(){var v=el("inp").value.trim().toUpperCase().slice(0,15);z.w.nr=v;if(v)pam("dst_wyw_nr_"+B,v);idz("wfoto");}
 function zmK(d){z.w.kursy=Math.max(1,Math.min(99,(z.w.kursy||1)+d));rysuj();}
 function wyslijW(){var b=el("wyslij");z.w.uwagi=el("uw").value.trim();b.disabled=true;b.textContent="Wysyłanie…";var w=z.w;
- var d={typ:"wywoz",pin:K?KP:"",tel:TEL,cel:w.cel||"",kod:B,rola:z.rola,kto:z.kto,co:w.co,dokad:w.dokad,wlasny:!!w.wlasny,firma:w.firma||"",nr:w.nr||"",kursy:w.kursy,foto:z.foto||"",uwagi:w.uwagi||"",idz:noweId(),czas:Date.now()};
+ var d={typ:"wywoz",pin:K?KP:"",tel:TEL,cel:w.cel||"",kod:B,rola:z.rola,kto:z.kto,co:w.co,dokad:w.dokad,wlasny:!!w.wlasny,firma:w.firma||"",nr:w.nr||"",kursy:1,foto:z.foto||"",uwagi:w.uwagi||"",idz:noweId(),czas:Date.now()};
  function gotowe(t,tel){el("krok").textContent="";el("pyt").textContent="";el("wstecz").style.display="none";
   el("tresc").innerHTML="<div class=\"ok"+(tel?" tel":"")+"\">"+t+"</div><button class=\"k go\" onclick=\"nastepnyW()\">Następny wywóz</button>"+(K?"<button class=\"k drugi\" onclick=\"hist=baza().slice(0,-1);idz('co')\">Menu</button>":"<button class=\"k drugi\" onclick=\"hist=baza().slice(0,-1);idz('co')\">Przyjęcie dostawy</button>");pokazStan();}
  function zle(m){b.disabled=false;b.textContent="WYŚLIJ ✓";el("tresc").insertAdjacentHTML("afterbegin","<div class=\"blad\">"+esc(m)+"</div>");}
