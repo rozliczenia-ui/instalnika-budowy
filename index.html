@@ -76,14 +76,14 @@ function doKolejki(d){var k=kol();k.push(d);if(zapKol(k)){pokazStan();return "ok
  k.pop();var b=JSON.parse(JSON.stringify(d));b.foto="";b.uwagi=(b.uwagi?b.uwagi+" ":"")+"[zdjęcie WZ nie zmieściło się w pamięci telefonu]";k.push(b);
  if(zapKol(k)){pokazStan();return "bezfoto";}return "";}
 function usunZKol(id){zapKol(kol().filter(function(x){return x.idz!==id;}));}
-var wysylam=false;
-function wyslijKolejke(){if(wysylam)return;var k=kol();if(!k.length){pokazStan();return;}wysylam=true;pokazStan();var d=k[0];
+var wysylam=false,wyslano=false;
+function wyslijKolejke(){if(wysylam)return;var k=kol();if(!k.length){pokazStan();if(wyslano){wyslano=false;odswiezK();}return;}wysylam=true;pokazStan();var d=k[0];if(!d.idz)d.idz=noweId();
  wyslijJedno(d).then(function(){usunZKol(d.idz);},function(e){if(e&&e.serwer){var o=[];try{o=JSON.parse(pam("dst_odrzucone")||"[]");}catch(x){}
-   o.push(d.typ==="zamowienie"?{m:"Zamówienie: "+d.pozycje.map(function(p){return p.material;}).join(", "),i:d.termin,b:e.message}:d.typ==="wywoz"?{m:"Wywóz: "+d.co+" → "+d.dokad,i:d.kursy+" kursy",b:e.message}:{m:d.material,i:d.ilosc,b:e.message});pam("dst_odrzucone",JSON.stringify(o.slice(-10)));usunZKol(d.idz);}else{throw e;}})
+   o.push(d.typ==="zamowienie"?{m:"Zamówienie: "+d.pozycje.map(function(p){return p.material;}).join(", "),i:d.termin,b:e.message}:d.typ==="wywoz"?{m:"Wywóz: "+d.co+" → "+(d.dokad||("zwałka firmy "+d.firma)),i:d.nr||"bez numeru",b:e.message}:{m:d.material,i:d.ilosc,b:e.message});pam("dst_odrzucone",JSON.stringify(o.slice(-10)));usunZKol(d.idz);}else{throw e;}})
  .then(function(){wysylam=false;wyslijKolejke();},function(){wysylam=false;pokazStan();});}
 function pokazStan(){var k=kol(),o=[];try{o=JSON.parse(pam("dst_odrzucone")||"[]");}catch(e){}var h="";
  if(k.length)h+="<div class=\"pas\"><span>📤 Czeka na wysłanie: <b>"+k.length+"</b>"+(wysylam?" – wysyłam…":" (brak zasięgu)")+"</span>"+(wysylam?"":"<button onclick=\"wyslijKolejke()\">Wyślij teraz</button>")+"</div>";
- if(o.length)h+="<div class=\"pas zle\"><span>Nie przyjęto: "+o.map(function(x){return esc(x.m)+" ("+esc(String(x.i))+") – "+esc(x.b);}).join("; ")+". Zgłoś ponownie.</span><button onclick=\"pam('dst_odrzucone','[]');pokazStan()\">OK</button></div>";
+ if(o.length)h+="<div class=\"pas zle\"><span>Nie przyjęto: "+o.map(function(x){return esc(x.m)+" ("+esc(String(x.i))+") – "+esc(x.b);}).join("; ")+"</span><button onclick=\"pam('dst_odrzucone','[]');pokazStan()\">OK</button></div>";
  el("kol").innerHTML=h;}
 window.addEventListener("online",wyslijKolejke);setInterval(function(){if(kol().length)wyslijKolejke();},60000);
 if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(function(){});}
@@ -241,9 +241,11 @@ function wyslijW(){var b=el("wyslij");z.w.uwagi=el("uw").value.trim();b.disabled
  function gotowe(t,tel){el("krok").textContent="";el("pyt").textContent="";el("wstecz").style.display="none";
   el("tresc").innerHTML="<div class=\"ok"+(tel?" tel":"")+"\">"+t+"</div><button class=\"k go\" onclick=\"nastepnyW()\">Następny wywóz</button>"+(K?"<button class=\"k drugi\" onclick=\"hist=baza().slice(0,-1);idz('co')\">Menu</button>":"<button class=\"k drugi\" onclick=\"hist=baza().slice(0,-1);idz('co')\">Przyjęcie dostawy</button>");pokazStan();}
  function zle(m){b.disabled=false;b.textContent="WYŚLIJ ✓";el("tresc").insertAdjacentHTML("afterbegin","<div class=\"blad\">"+esc(m)+"</div>");}
- function wKol(){var r=doKolejki(d);if(r)gotowe("✓ Zapisane w telefonie – wyślę, gdy będzie zasięg",true);else zle("Nie udało się wysłać ani zapisać w telefonie. Spróbuj ponownie.");}
- if(navigator.onLine===false){wKol();return;}
- wyslijJedno(d).then(function(o){gotowe("✓ Wywóz zapisany, godz. "+esc(o.godz));wyslijKolejke();odswiezK();},function(e){if(e&&e.serwer){zle(e.message);return;}wKol();});}
+ if(d.nr){var kl="dst_wyw_ost_"+B+"_"+d.nr,t0=Number(pam(kl)||0);   // to samo auto z tego telefonu w ciągu 5 minut – od razu stop
+  if(Date.now()-t0<5*60000){var g=new Date(t0);zle("Auto "+d.nr+" ma już wpis z godz. "+dwa(g.getHours())+":"+dwa(g.getMinutes())+". Jeden wyjazd = jeden wpis – następny, gdy auto wróci.");return;}}
+ var r=doKolejki(d);if(!r){zle("Brak miejsca w pamięci telefonu. Spróbuj bez zdjęcia.");return;}   // od razu gotowe – wysyłka w tle
+ if(d.nr)pam("dst_wyw_ost_"+B+"_"+d.nr,String(Date.now()));
+ gotowe("✓ Wywóz zapisany, godz. "+teraz()+(r==="ok"?"":" (bez zdjęcia – brak miejsca)"),r!=="ok");wyslano=true;wyslijKolejke();}
 // --- kierownik (link ?k – PIN, jego budowy)
 function kApi(o){o.typ="kier";o.pin=KP;o.tel=TEL;return fetch(API,{method:"POST",body:JSON.stringify(o)}).then(function(r){return r.json();});}
 function mojK(){if(K||!pam("dst_kier_pin"))return null;var c=null;try{c=JSON.parse(pam("dst_kier_info")||"null");}catch(e){}
@@ -306,10 +308,9 @@ function wyslij(){var b=el("wyslij");z.uwagi=el("uw").value.trim();b.disabled=tr
  function gotowe(t,tel){el("krok").textContent="";el("pyt").textContent="";el("wstecz").style.display="none";
   el("tresc").innerHTML="<div class=\"ok"+(tel?" tel":"")+"\">"+t+"</div><button class=\"k go\" onclick=\"nastepna()\">Następna dostawa</button>";pokazStan();}
  function zle(m){b.disabled=false;b.textContent="WYŚLIJ ✓";el("tresc").insertAdjacentHTML("afterbegin","<div class=\"blad\">"+esc(m)+"</div>");}
- if(navigator.onLine===false){var r=doKolejki(d);if(r)gotowe(r==="ok"?"✓ Zapisane w telefonie – wyślę, gdy będzie zasięg":"✓ Zapisane w telefonie BEZ zdjęcia (brak miejsca) – wyślę, gdy będzie zasięg",true);else zle("Brak miejsca w pamięci telefonu. Spróbuj bez zdjęcia.");return;}
- wyslijJedno(d).then(function(o){gotowe("✓ Zapisane, godz. "+esc(o.godz));wyslijKolejke();odswiezK();},function(e){
-  if(e&&e.serwer){zle(e.message);return;}
-  var r=doKolejki(d);if(r)gotowe(r==="ok"?"✓ Zapisane w telefonie – wyślę, gdy będzie zasięg":"✓ Zapisane w telefonie BEZ zdjęcia (brak miejsca) – wyślę, gdy będzie zasięg",true);else zle("Nie udało się wysłać ani zapisać w telefonie. Spróbuj ponownie.");});}
+ var r=doKolejki(d);if(!r){zle("Brak miejsca w pamięci telefonu. Spróbuj bez zdjęcia.");return;}   // od razu gotowe – wysyłka w tle
+ gotowe(r==="ok"?"✓ Zapisane, godz. "+teraz():"✓ Zapisane BEZ zdjęcia (brak miejsca w telefonie), godz. "+teraz(),r!=="ok");wyslano=true;wyslijKolejke();}
+function teraz(){var d=new Date();return dwa(d.getHours())+":"+dwa(d.getMinutes());}
 function nastepna(){var r=z.rola,k=z.kto;z={rola:r,kto:k};hist=baza();idz("grupa");}
 function nastepnyW(){var r=z.rola,k=z.kto,w=z.w||{};z={rola:r,kto:k,w:{nr:w.nr}};hist=baza();idz("wco");}
 </script></body></html>
