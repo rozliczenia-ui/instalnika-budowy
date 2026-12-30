@@ -124,8 +124,8 @@ function rysuj(){var k=hist[hist.length-1];el("krok").textContent="Krok "+hist.l
  if(k==="co"){el("pyt").textContent="Co robisz?";
    if(!K){h="<button class=\"k\" onclick=\"idz('grupa')\">📦 Przyjmuję dostawę<small>przyjechał materiał – zdjęcie WZ</small></button>"+
      "<button class=\"k wyw\" onclick=\"wWyw()\">🚚 Wywóz z budowy<small>co, dokąd, czyje auto, ile kursów</small></button>";}
-   else{var nz=(D.zamowienia||[]).filter(function(x){return /^(Nowe|Zam|Ponad|Spoza)/.test(x.st);}).length;
-   h="<button class=\"k zam\" onclick=\"wZam()\">📝 Zamawiam materiał<small>z budżetu budowy – biuro dowiezie"+(z.koszyk&&z.koszyk.length?" · w zamówieniu: "+z.koszyk.length+" poz.":"")+"</small></button>"+
+   else{var nz=(D.zamowienia||[]).filter(function(x){return /^(Nowe|Zam|Ponad|Spoza)/.test(x.st);}).length,np=(D.dopotw||[]).length;
+   h=(np?"<button class=\"k go\" onclick=\"kpOdrz='';kpWsz=0;idz('kpot')\">✅ Do potwierdzenia: "+np+"<small>dostawy, wywozy, masy – sprawdź i potwierdź</small></button>":"")+"<button class=\"k zam\" onclick=\"wZam()\">📝 Zamawiam materiał<small>z budżetu budowy – biuro dowiezie"+(z.koszyk&&z.koszyk.length?" · w zamówieniu: "+z.koszyk.length+" poz.":"")+"</small></button>"+
    "<button class=\"k drugi\" onclick=\"idz('lista')\">📋 Zamówienia tej budowy"+(nz?" ("+nz+" w toku)":"")+"</button>"+
    "<button class=\"k drugi\" onclick=\"idz('ostatnie')\">👀 Dostawy i wywozy – ostatnie 14 dni</button>"+
    "<button class=\"k\" onclick=\"idz('grupa')\">📦 Przyjmuję dostawę<small>sam odbierasz materiał</small></button>"+
@@ -134,6 +134,14 @@ function rysuj(){var k=hist[hist.length-1];el("krok").textContent="Krok "+hist.l
    "<button class=\"k drugi\" onclick=\"wyloguj()\">Wyloguj (to nie mój telefon)</button>";}}
  if(k==="ostatnie"){el("pyt").textContent="Ostatnie 14 dni";var ol=D.ostatnie||[];
    h=ol.length?ol.map(function(x){return "<div class=\"zl\"><b>"+(x.typ==="W"?"🚚 ":"📦 ")+esc(x.opis)+"</b> – "+liczba(x.il)+" "+esc(x.jm)+"<br>"+esc(x.kiedy)+" · "+esc(x.kto)+(x.dod&&x.dod!=="— nie podano —"?" · "+esc(x.dod):"")+"<br><span class=\"st\">"+esc(x.st)+"</span>"+(x.foto?" · <a href=\""+esc(x.foto)+"\" target=\"_blank\">zdjęcie</a>":"")+"</div>";}).join(""):"<div class=\"info\">Brak dostaw i wywozów w ostatnich 14 dniach.</div>";}
+ if(k==="kpot"){el("pyt").textContent="Do potwierdzenia";var pl=D.dopotw||[];
+   if(!pl.length){h="<div class=\"ok\">✓ Wszystko potwierdzone</div><button class=\"k drugi\" onclick=\"hist=['kbud'];idz('co')\">← Menu budowy</button>";}
+   else{h=(pl.length>1?(kpWsz?"<div class=\"uwaga\">Potwierdzić wszystkie ("+pl.length+")? Sprawdź, czy wszystko przyjechało.</div><button class=\"k go\" onclick=\"kPotw(D.dopotw,true,'')\">✓ Tak, potwierdzam wszystkie</button><button class=\"k drugi\" onclick=\"kpWsz=0;rysuj()\">Nie</button>"
+     :"<button class=\"k drugi\" onclick=\"kpWsz=1;kpOdrz='';rysuj()\">✓ Potwierdź wszystkie ("+pl.length+")</button>"):"")+
+   pl.map(function(x,i){var key=x.r+x.id;return "<div class=\"zl\"><b>"+(x.r==="W"?"🚚 ":x.r==="M"?"":"📦 ")+esc(x.opis)+"</b> – "+liczba(x.il)+" "+esc(x.jm)+"<br>"+esc(x.kiedy)+" · "+esc(x.kto)+(x.dod&&x.dod!=="— nie podano —"?" · "+esc(x.dod):"")+(x.wz?" · WZ "+esc(x.wz):"")+
+     (x.foto?" · <a href=\""+esc(x.foto)+"\" target=\"_blank\">zdjęcie</a>":"")+"<div style=\"display:flex;gap:8px;flex-wrap:wrap;margin-top:6px\">"+
+     (kpOdrz===key?"<input class=\"t\" id=\"pow\" style=\"font-size:18px;margin:0;flex-basis:100%\" placeholder=\"Dlaczego? np. nie przyjechało, zła ilość\"><button class=\"k mini\" style=\"flex:1;margin:0;min-width:0;padding:12px 6px;font-size:20px;border-color:#c62828;color:#c62828\" onclick=\"kOdrzuc("+i+")\">✗ Odrzuć</button><button class=\"k mini\" style=\"flex:1;margin:0;min-width:0;padding:12px 6px;font-size:20px\" onclick=\"kpOdrz='';rysuj()\">Anuluj</button>"
+      :"<button class=\"k mini\" style=\"flex:1;margin:0;min-width:0;padding:12px 6px;font-size:20px;flex:1.4;border-color:#2e7d32;color:#2e7d32\" onclick=\"kPotw([D.dopotw["+i+"]],true,'')\">✓ Potwierdzam</button><button class=\"k mini\" style=\"flex:1;margin:0;min-width:0;padding:12px 6px;font-size:20px\" onclick=\"kpOdrz='"+esc(key)+"';kpWsz=0;rysuj()\">✗ Odrzuć</button>")+"</div></div>";}).join("");}}
  if(k==="kpin"){el("pyt").textContent="Twój PIN";h="<div class=\"info\">Link kierownika – zamówienia i podgląd Twoich budów. PIN dostajesz z biura.</div><input class=\"t\" id=\"inp\" type=\"password\" inputmode=\"numeric\" autocomplete=\"off\" maxlength=\"6\" placeholder=\"PIN\"><button class=\"k go zam\" id=\"kok\" onclick=\"zPin()\">Dalej →</button>";}
  if(k==="kbud"){el("pyt").textContent="Która budowa?";L.kbud=(KI&&KI.budowy)||[];h=L.kbud.length?kafle(L.kbud.map(function(x){return x.kod+" "+x.nazwa;}),"wKBud"):"<div class=\"blad\">Nie masz przypisanych budów. Biuro wpisuje Twój e-mail przy budowie (zakładka „Budowy”).</div>";
    h+="<button class=\"k drugi\" onclick=\"wyloguj()\">Wyloguj</button>";}
@@ -249,6 +257,15 @@ function wyslijW(){var b=el("wyslij");z.w.uwagi=el("uw").value.trim();b.disabled
  if(d.nr)pam("dst_wyw_ost_"+B+"_"+d.nr,String(Date.now()));
  gotowe("✓ Wywóz zapisany, godz. "+teraz()+(r==="ok"?"":" (bez zdjęcia – brak miejsca)"),r!=="ok");wyslano=true;wyslijKolejke();}
 // --- kierownik (link ?k – PIN, jego budowy)
+var kpOdrz="",kpWsz=0;
+function kOdrzuc(i){var p=el("pow").value.trim();if(p.length<2){el("pow").style.borderColor="#c62828";return;}kPotw([D.dopotw[i]],false,p);}
+function kPotw(lista,ok,powod){var poz=lista.map(function(x){return {r:x.r,id:x.id};});kpOdrz="";kpWsz=0;
+ el("tresc").insertAdjacentHTML("afterbegin","<div class=\"info\">Zapisuję…</div>");var kod=B;
+ kApi({akcja:"potwierdz",kod:kod,ok:ok,powod:powod,pozycje:poz}).then(function(o){if(o.zlyPin){wyloguj("PIN jest nieaktualny – wpisz nowy.");return;}
+   if(o.blad){rysuj();el("tresc").insertAdjacentHTML("afterbegin","<div class=\"blad\">"+esc(o.blad)+"</div>");return;}
+   if(B!==kod)return;D.dopotw=o.dopotw||[];pam("dst_kdane_"+kod,JSON.stringify(D));rysuj();
+   el("tresc").insertAdjacentHTML("afterbegin","<div class=\"ok\" style=\"padding:10px;font-size:18px\">"+(ok?"✓ Potwierdzone: ":"✗ Odrzucone: ")+o.n+(ok?"":" – biuro dostało wiadomość")+"</div>");},
+  function(){rysuj();el("tresc").insertAdjacentHTML("afterbegin","<div class=\"blad\">Brak internetu – potwierdzanie wymaga zasięgu.</div>");});}
 function kApi(o){o.typ="kier";o.pin=KP;o.tel=TEL;return fetch(API,{method:"POST",body:JSON.stringify(o)}).then(function(r){return r.json();});}
 function mojK(){if(K||!pam("dst_kier_pin"))return null;var c=null;try{c=JSON.parse(pam("dst_kier_info")||"null");}catch(e){}
  return c&&c.budowy&&c.budowy.some(function(x){return x.kod===B;})?c:null;}
@@ -281,7 +298,7 @@ function wczytajBud(){var c=null;try{c=JSON.parse(pam("dst_kdane_"+B)||"null");}
    if(d.blad){if(!c)pokazBlad(d.blad);return;}
    pam("dst_kdane_"+kod,JSON.stringify(d));kInfo(d);if(B!==kod)return;
    if(!c){pokaz(d);return;}
-   D=d;var t=hist[hist.length-1];if(t==="co"||t==="lista"||t==="ostatnie")rysuj();},
+   D=d;var t=hist[hist.length-1];if(t==="co"||t==="lista"||t==="ostatnie"||t==="kpot")rysuj();},
   function(){if(!c)pokazBlad("Brak internetu. Otwórz stronę raz z zasięgiem.");});}
 function wyloguj(m){pam("dst_kier_pin","");pam("dst_kier_info","");pam("dst_kier_bud","");KP="";KI=null;B="";hist=[];idz("kpin");if(m)el("tresc").insertAdjacentHTML("afterbegin","<div class=\"blad\">"+esc(m)+"</div>");}
 function wRola(i){z.rola=L.rola[i];idz(D.osoby[z.rola]&&D.osoby[z.rola].length?"kto":"ktoWpisz");}
