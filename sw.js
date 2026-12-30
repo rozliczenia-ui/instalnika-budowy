@@ -1,6 +1,6 @@
 // Dostawa materiału – praca bez zasięgu: strona i ikony z pamięci telefonu, gdy nie ma internetu.
 // Dane budowy i zgłoszenia obsługuje sama strona (pamięć telefonu + wysyłka do Google).
-var C = 'dostawy-v11';
+var C = 'dostawy-v12';
 var PLIKI = ['./', './index.html', './manifest.json', './ikona-192.png', './ikona-512.png'];
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(C).then(function (c) { return c.addAll(PLIKI); }));
