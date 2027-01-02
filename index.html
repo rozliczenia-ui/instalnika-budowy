@@ -429,19 +429,20 @@ function rysujG(k){var h="";
    "<button class=\"k go\" style=\"background:#e65100;border-color:#e65100\" onclick=\"zGGodz()\">Dalej →</button>";}
  if(k==="g_ludzie"){el("pyt").textContent="Kto był?";var L=GD.ludzie||[],ile=0,sum=0;
    h=(gz.juz?"<div class=\"uwaga\">Ten dzień na tej budowie jest już wpisany – wysłanie zastąpi poprzedni wpis.</div>":"")+
-   "<div class=\"info\">"+esc(gz.bud)+" · "+esc(gz.od)+"–"+esc(gz.do)+". Kogo nie było – dotknij „Nie był”.</div>";
+   "<div class=\"info\">"+esc(gz.bud)+" · "+esc(gz.od)+"–"+esc(gz.do)+". Kto był gdzie indziej – „Inna budowa”. Kogo nie było w pracy – „Nie był”.</div>";
    h+=L.map(function(p,i){var x=gz.os[p],od=x.od||gz.od,dd=x.do||gz.do,hh=gH(od,dd);if(x.ob==="B"){ile++;sum+=hh;}
      var tlo=x.ob==="B"?"#fff":"#ebebe7",ram=x.ob==="B"?"#1e7d32":x.ob==="X"?"#ccc":"#c62828";
      var r="<div class=\"zl\" style=\"border:2px solid "+ram+";background:"+tlo+"\"><b>"+(x.ob==="B"?"✓ ":"")+esc(p)+"</b><br>";
      if(x.ob==="B")r+="<span style=\"color:#1e7d32\">"+esc(od)+"–"+esc(dd)+" · "+liczba(hh)+" h"+(x.od||x.do?" (inne godziny)":"")+"</span>";
-     else if(x.ob==="X")r+="<span style=\"color:#555\">"+(x.gdzie?"tego dnia na: "+esc(x.gdzie):"nie na tej budowie")+"</span>";
+     else if(x.ob==="X")r+="<span style=\"color:#1565c0\">"+(x.gdzie?"tego dnia na: "+esc(x.gdzie):"na innej budowie – wpiszesz go przy drugiej budowie (po wysłaniu tej)")+"</span>";
      else r+="<span style=\"color:#c62828\">nie był – "+esc(x.ob)+"</span>";
      var bt=function(t,f,c){return "<button class=\"k mini\" style=\"flex:1;margin:0;min-width:0;padding:10px 4px;font-size:16px;min-height:48px"+(c?";border-color:"+c+";color:"+c:"")+"\" onclick=\""+f+"\">"+t+"</button>";};
      r+="<div style=\"display:flex;gap:6px;flex-wrap:wrap;margin-top:6px\">";
      if(gz.ed===String(i))r+=gSel("pod"+i,od,"flex:1;min-width:0;font-size:20px;margin:0;padding:8px")+gSel("pdo"+i,dd,"flex:1;min-width:0;font-size:20px;margin:0;padding:8px")+bt("OK","gEdZap("+i+")","#1e7d32");
-     else if(x.ob==="B")r+=bt("Inne godziny","gEd("+i+")")+bt("Nie był","gUst("+i+",'Brak')","#c62828");
-     else if(x.ob==="X")r+=bt("Był tutaj","gUst("+i+",'B')","#1e7d32");
-     else r+=bt("Brak","gUst("+i+",'Brak')",x.ob==="Brak"?"#c62828":"")+bt("L4","gUst("+i+",'L4')",x.ob==="L4"?"#c62828":"")+bt("Urlop","gUst("+i+",'Urlop')",x.ob==="Urlop"?"#c62828":"")+bt("Był","gUst("+i+",'B')","#1e7d32")+bt("Inna bud.","gUst("+i+",'X')");
+     else if(x.ob==="B")r+=bt("Inne godziny","gEd("+i+")")+bt("Inna budowa","gUst("+i+",'X')","#1565c0")+bt("Nie był","gUst("+i+",'Brak')","#c62828");
+     else if(x.ob==="X")r+=bt("↩ Był tutaj","gUst("+i+",'B')","#1e7d32");
+     else r+=bt("Brak","gUst("+i+",'Brak')",x.ob==="Brak"?"#c62828":"")+bt("L4","gUst("+i+",'L4')",x.ob==="L4"?"#c62828":"")+bt("Urlop","gUst("+i+",'Urlop')",x.ob==="Urlop"?"#c62828":"")+
+       "<div style=\"flex-basis:100%;height:0\"></div>"+bt("↩ Był tutaj","gUst("+i+",'B')","#1e7d32")+bt("Inna budowa","gUst("+i+",'X')","#1565c0");
      return r+"</div></div>";}).join("");
    h+="<div class=\"pod\"><b>"+ile+" os.</b> · razem <b>"+liczba(Math.round(sum*100)/100)+" h</b></div><button class=\"k go\" style=\"background:#e65100;border-color:#e65100\" id=\"wyslij\" onclick=\"gWyslij()\">WYŚLIJ GODZINY ✓</button>";}
  if(k==="g_wpisy"){el("pyt").textContent="Moje wpisy – 7 dni";var w=GD.wpisy||[];
