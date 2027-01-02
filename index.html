@@ -67,9 +67,10 @@ function laduj(){if(M){startM();return;}if(G){startG();return;}if(K){startK();re
  wyslijKolejke();}
 // --- wysyłka i kolejka (zgłoszenia czekają w telefonie, gdy nie ma zasięgu)
 function noweId(){return Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,8);}
-function wyslijJedno(d){var ac=window.AbortController?new AbortController():null;var t=setTimeout(function(){if(ac)ac.abort();},45000);
- return fetch(API,{method:"POST",body:JSON.stringify(d),signal:ac?ac.signal:undefined}).then(function(r){return r.json();})
- .then(function(o){clearTimeout(t);if(o.blad){var e=new Error(o.blad);e.serwer=true;throw e;}return o;},function(e){clearTimeout(t);throw e;});}
+function postZ(o,sig,n){n=n||0;return fetch(API,{method:"POST",body:JSON.stringify(o),signal:sig}).then(function(r){return r.json();}).then(function(x){if(x&&x.zajete&&n<2)return new Promise(function(ok){setTimeout(ok,4000);}).then(function(){return postZ(o,sig,n+1);});return x;});}
+function wyslijJedno(d){var ac=window.AbortController?new AbortController():null;var t=setTimeout(function(){if(ac)ac.abort();},110000);
+ return postZ(d,ac?ac.signal:undefined)
+ .then(function(o){clearTimeout(t);if(o.zajete)throw new Error(o.blad);if(o.blad){var e=new Error(o.blad);e.serwer=true;throw e;}return o;},function(e){clearTimeout(t);throw e;});}
 function kol(){try{return JSON.parse(localStorage.getItem("dst_kolejka")||"[]");}catch(e){return [];}}
 function zapKol(k){try{localStorage.setItem("dst_kolejka",JSON.stringify(k));return true;}catch(e){return false;}}
 function doKolejki(d){var k=kol();k.push(d);if(zapKol(k)){pokazStan();return "ok";}
@@ -299,7 +300,7 @@ function kPotw(lista,ok,powod){var poz=lista.map(function(x){return {r:x.r,id:x.
    if(B!==kod)return;D.dopotw=o.dopotw||[];pam("dst_kdane_"+kod,JSON.stringify(D));rysuj();
    el("tresc").insertAdjacentHTML("afterbegin","<div class=\"ok\" style=\"padding:10px;font-size:18px\">"+(ok?"✓ Potwierdzone: ":"✗ Odrzucone: ")+o.n+(ok?"":" – biuro dostało wiadomość")+"</div>");},
   function(){rysuj();el("tresc").insertAdjacentHTML("afterbegin","<div class=\"blad\">Brak internetu – potwierdzanie wymaga zasięgu.</div>");});}
-function kApi(o){o.typ="kier";o.pin=KP;o.tel=TEL;return fetch(API,{method:"POST",body:JSON.stringify(o)}).then(function(r){return r.json();});}
+function kApi(o){o.typ="kier";o.pin=KP;o.tel=TEL;return postZ(o);}
 function mojK(){if(K||!pam("dst_kier_pin"))return null;var c=null;try{c=JSON.parse(pam("dst_kier_info")||"null");}catch(e){}
  return c&&c.budowy&&c.budowy.some(function(x){return x.kod===B;})?c:null;}
 function wejdzK(){var c=mojK();if(!c)return;K=true;KP=pam("dst_kier_pin");KI=c;pam("dst_kier_bud",B);wczytajBud();}
@@ -367,7 +368,7 @@ function nastepna(){var r=z.rola,k=z.kto;z={rola:r,kto:k};hist=baza();idz("grupa
 function nastepnyW(){var r=z.rola,k=z.kto,w=z.w||{};z={rola:r,kto:k,w:{nr:w.nr}};hist=baza();idz("wco");}
 // --- GODZINY BRYGAD (link ?g): dzień, budowa, przyjazd i wyjazd, kto był
 var GP=G?(pam("dst_godz_pin")||""):"",GD=null,gz={};
-function gApi(o){o.typ="godz";o.pin=GP;o.tel=TEL;return fetch(API,{method:"POST",body:JSON.stringify(o)}).then(function(r){return r.json();});}
+function gApi(o){o.typ="godz";o.pin=GP;o.tel=TEL;return postZ(o);}
 function startG(){el("bud").style.background="#e65100";el("bud").innerHTML="Godziny brygady<small>PRZYJAZD · WYJAZD · KTO BYŁ</small>";wyslijKolejke();if(!GP){hist=[];idz("g_pin");return;}
  var c=null;try{c=JSON.parse(pam("dst_godz_dane")||"null");}catch(e){}
  if(c){GD=c;gPokaz();}else el("tresc").innerHTML="<div class=\"info\">Wczytuję…</div>";
@@ -476,7 +477,7 @@ function gDruga(){var d=gz.dzien,di=gz.di;gz={dzien:d,di:di};hist=["g_menu","g_d
 // --- MASY (link ?m): zamówienia mas – budowa/adres, mieszanka, tony, dzień, pierwsze auto, co ile minut, auta, sprzęt
 var MP=M?(pam("dst_masy_pin")||""):"",MD=null,mz={},mOdw="";
 function stK(s){return /^(Nowe|Spoza|Ponad)/.test(s)?(/^Nowe/.test(s)?"Nowe":"bud"):/^(Zam|Zmiana)/.test(s)?"Zam":/^(Dos|Potw|Wykon)/.test(s)?"Dos":/^(Anu|Odwo)/.test(s)?"Anu":"bud";}
-function mApi(o){o.typ="masy";o.pin=MP;o.tel=TEL;return fetch(API,{method:"POST",body:JSON.stringify(o)}).then(function(r){return r.json();});}
+function mApi(o){o.typ="masy";o.pin=MP;o.tel=TEL;return postZ(o);}
 function startM(){el("bud").innerHTML="Zamówienia mas<small>ASFALT · AUTA · SPRZĘT</small>";wyslijKolejke();if(!MP){hist=[];idz("mpin");return;}
  var c=null;try{c=JSON.parse(pam("dst_masy_dane")||"null");}catch(e){}
  if(c){MD=c;mPokaz();}else el("tresc").innerHTML="<div class=\"info\">Wczytuję…</div>";
